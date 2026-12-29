@@ -24,6 +24,7 @@ volumes:
       device: "${DB_DATA_LOCATION}"
 
   # caddy-data:
+  immich-cache:
   model-cache:
   prometheus-data:
   grafana-data:
@@ -45,11 +46,9 @@ services:
     extends:
       file: hwaccel.transcoding.yml
       service: nvenc # set to one of [nvenc, quicksync, rkmpp, vaapi, vaapi-wsl] for accelerated transcoding
-    build:
-      context: ../
-      dockerfile: server/Dockerfile
     volumes:
       - immich-data:/usr/src/app/upload
+      - immich-cache:/cache
       - /etc/localtime:/etc/localtime:ro
       - immich-external:/external:ro
     env_file:
@@ -76,11 +75,6 @@ services:
     extends:
       file: hwaccel.ml.yml
       service: cuda # set to one of [armnn, cuda, openvino, openvino-wsl] for accelerated inference
-    build:
-      context: ../machine-learning
-      dockerfile: Dockerfile
-      args:
-        - DEVICE=cuda # set to one of [armnn, cuda, openvino, openvino-wsl] for accelerated inference
     # ports:
     #   - 3003:3003
     volumes:
@@ -99,9 +93,9 @@ services:
 
   redis:
     container_name: immich_redis
-    image: docker.io/valkey/valkey:9@sha256:4963247afc4cd33c7d3b2d2816b9f7f8eeebab148d29056c2ca4d7cbc966f2d9
+    image: docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7
     healthcheck:
-      test: redis-cli ping || exit 1
+      test: redis-cli ping | grep -q PONG || exit 1
     restart: always
     networks:
       - net
